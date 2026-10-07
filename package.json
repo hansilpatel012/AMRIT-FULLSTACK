@@ -1,0 +1,25 @@
+{
+  "name": "amrit-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AMRIT — AI-powered multilingual healthcare platform (Integrated Full-Stack)",
+  "scripts": {
+    "dev:frontend": "pnpm --dir frontend dev",
+    "build:frontend": "pnpm --dir frontend build",
+    "start:frontend": "pnpm --dir frontend start",
+    "install:frontend": "pnpm --dir frontend install",
+    "install:backend": "python -m pip install -r backend/requirements.txt",
+    "dev:backend": "python -m uvicorn main:app --host 127.0.0.1 --port 8000 --app-dir backend --reload"
+  },
+  "keywords": [
+    "healthcare",
+    "ai",
+    "fastapi",
+    "nextjs",
+    "react",
+    "fullstack",
+    "amrit"
+  ],
+  "author": "Hansil Patel",
+  "license": "MIT"
+}

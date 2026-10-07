@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.venv/
+venv/
+env/
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Databases & local persistent storage
+*.db
+*.sqlite3
+amrit.db
+
+# User uploads & media
+uploads/
+*.jpg
+*.jpeg
+*.png
+*.webp
+!public/*.png
+!public/*.jpg
+!public/*.svg
+
+# Environment variables & secrets (NEVER commit secrets!)
+.env
+.env*.local
+.env.production
+.env.staging
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE & OS specific
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
