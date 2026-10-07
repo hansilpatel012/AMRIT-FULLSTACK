@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { RiskBadge } from "@/components/shared/risk-badge"
 import { EmergencyBanner } from "@/components/shared/emergency-banner"
+import { WellnessHub } from "@/components/dashboard/wellness-hub"
 import {
   useCurrentUser,
   useHealthRecords,
@@ -66,64 +67,8 @@ export default function DashboardPage() {
       {/* Emergency Alert Widget */}
       <EmergencyBanner compact />
 
-      {/* Overview Stat Cards */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Card className="p-4 transition-all hover:shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <FileHeart className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Health Records</p>
-              <h3 className="text-2xl font-bold">
-                {recordsLoading ? <Skeleton className="h-7 w-8" /> : healthRecords?.length ?? 0}
-              </h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 transition-all hover:shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-teal/15 text-teal">
-              <Syringe className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Vaccinations</p>
-              <h3 className="text-2xl font-bold">
-                {vaccinesLoading ? <Skeleton className="h-7 w-8" /> : vaccinations?.length ?? 0}
-              </h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 transition-all hover:shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-info/10 text-info">
-              <MessageSquareHeart className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">AI Chats</p>
-              <h3 className="text-2xl font-bold">
-                {chatLoading ? <Skeleton className="h-7 w-8" /> : chatHistory?.length ?? 0}
-              </h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 transition-all hover:shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-warning/15 text-warning">
-              <ScanSearch className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Vision Scans</p>
-              <h3 className="text-2xl font-bold">
-                {visionLoading ? <Skeleton className="h-7 w-8" /> : visionHistory?.length ?? 0}
-              </h3>
-            </div>
-          </div>
-        </Card>
-      </div>
+      {/* Daily Wellness Hub & Smart Care Capabilities */}
+      <WellnessHub />
 
       {/* Main Grid: Health Records & Recent Activity */}
       <div className="grid gap-6 lg:grid-cols-2">

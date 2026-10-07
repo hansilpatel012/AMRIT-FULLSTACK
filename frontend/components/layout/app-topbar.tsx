@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { SidebarBody } from "@/components/layout/app-sidebar"
 import { UserMenu } from "@/components/layout/user-menu"
 import { LanguageToggle } from "@/components/shared/language-toggle"
+import { ThemeToggle } from "@/components/shared/theme-toggle"
 import { DEMO_MODE } from "@/lib/config"
 
 export function AppTopbar() {
@@ -32,6 +33,7 @@ export function AppTopbar() {
       {DEMO_MODE ? <Badge variant="secondary">Demo mode</Badge> : null}
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <ThemeToggle />
         <LanguageToggle className="hidden sm:flex" />
         <Button
           variant="destructive"
