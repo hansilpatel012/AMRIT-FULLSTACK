@@ -352,9 +352,19 @@ export async function getChatHistory(): Promise<ChatHistoryItem[]> {
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
 }
 
-export async function analyzeVision(file: File): Promise<VisionResult> {
+export async function analyzeVision(
+  file: File,
+  question?: string,
+  language?: string
+): Promise<VisionResult> {
   const form = new FormData()
   form.append(VISION_UPLOAD_FIELD, file)
+  if (question && question.trim()) {
+    form.append("question", question.trim())
+  }
+  if (language) {
+    form.append("language", language)
+  }
   const data = await apiRequest<Record<string, unknown>>(ENDPOINTS.visionAnalyze, {
     method: "POST",
     body: form,

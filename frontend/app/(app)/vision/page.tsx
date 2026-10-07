@@ -31,6 +31,7 @@ export default function VisionPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [currentResult, setCurrentResult] = useState<VisionResult | null>(null)
+  const [question, setQuestion] = useState("")
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -61,7 +62,7 @@ export default function VisionPage() {
     setError(null)
 
     try {
-      const res = await analyzeVision(selectedFile)
+      const res = await analyzeVision(selectedFile, question)
       setCurrentResult(res)
       await mutate(SWR_KEYS.visionHistory)
     } catch (err) {
@@ -75,6 +76,7 @@ export default function VisionPage() {
     setSelectedFile(null)
     setPreviewUrl(null)
     setCurrentResult(null)
+    setQuestion("")
     setError(null)
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
@@ -141,6 +143,21 @@ export default function VisionPage() {
                       src={previewUrl}
                       alt="Uploaded preview"
                       className="max-h-64 object-contain rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="vision-symptoms" className="text-xs font-semibold text-muted-foreground">
+                      Symptoms or Context (Optional)
+                    </label>
+                    <Textarea
+                      id="vision-symptoms"
+                      placeholder="e.g. Itchy circular rash on arm for 3 days, mild flaking at borders..."
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      rows={2}
+                      className="text-xs resize-none"
+                      disabled={analyzing}
                     />
                   </div>
 
