@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import {
   Send,
   MessageSquareHeart,
@@ -10,18 +10,23 @@ import {
   RotateCcw,
   Sparkles,
   History,
-  ShieldAlert,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Square,
+  Radio,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { RiskBadge } from "@/components/shared/risk-badge"
 import { EmergencyBanner } from "@/components/shared/emergency-banner"
 import { MedicalDisclaimer } from "@/components/shared/medical-disclaimer"
-import { useChat } from "@/components/providers/chat-provider"
+import { useChat, type ChatTurn } from "@/components/providers/chat-provider"
 import { useLanguage } from "@/components/providers/language-provider"
 import { useChatHistory } from "@/hooks/use-amrit-data"
+import { useVoice } from "@/hooks/use-voice"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -31,7 +36,20 @@ export default function ChatPage() {
   const { data: history } = useChatHistory()
   const [input, setInput] = useState("")
   const [showHistory, setShowHistory] = useState(false)
+  const [autoSpeak, setAutoSpeak] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const lastSpokenIdRef = useRef<string | null>(null)
+
+  const {
+    isListening,
+    interimTranscript,
+    isSpeaking,
+    currentlySpeakingId,
+    startListening,
+    stopListening,
+    speak,
+    stopSpeaking,
+  } = useVoice()
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -41,67 +59,172 @@ export default function ChatPage() {
     scrollToBottom()
   }, [turns, pending])
 
+  const handleSpeakTurn = useCallback(
+    (turn: ChatTurn) => {
+      if (turn.role !== "assistant") return
+
+      let textToSpeak = ""
+      if (turn.answer) {
+        const concerns = Array.isArray(turn.answer.possible_concerns)
+          ? turn.answer.possible_concerns.join(", ")
+          : ""
+        const selfCare = Array.isArray(turn.answer.self_care)
+          ? turn.answer.self_care.join(". ")
+          : typeof turn.answer.self_care === "string"
+          ? turn.answer.self_care
+          : ""
+
+        const parts = [
+          turn.answer.summary,
+          concerns ? `Possible concerns: ${concerns}` : "",
+          selfCare ? `Guidance: ${selfCare}` : "",
+          turn.answer.next_step || "",
+        ].filter(Boolean)
+
+        textToSpeak = parts.join(". ")
+      } else if (turn.text) {
+        textToSpeak = turn.text
+      }
+
+      if (textToSpeak) {
+        speak(textToSpeak, language, turn.id)
+      }
+    },
+    [language, speak]
+  )
+
+  // Auto-speak new assistant responses when hands-free voice assistant mode is active
+  useEffect(() => {
+    if (!autoSpeak) return
+    const latestTurn = turns[turns.length - 1]
+    if (
+      latestTurn &&
+      latestTurn.role === "assistant" &&
+      latestTurn.id !== lastSpokenIdRef.current
+    ) {
+      lastSpokenIdRef.current = latestTurn.id
+      handleSpeakTurn(latestTurn)
+    }
+  }, [turns, autoSpeak, handleSpeakTurn])
+
   async function handleSend(e?: React.FormEvent) {
     if (e) e.preventDefault()
     if (!input.trim() || pending) return
     const msg = input.trim()
     setInput("")
+    if (isListening) stopListening()
     await send(msg, language)
+  }
+
+  const handleMicToggle = () => {
+    if (isListening) {
+      stopListening()
+    } else {
+      startListening(language, (finalText) => {
+        setInput((prev) => (prev ? `${prev.trim()} ${finalText}` : finalText))
+      })
+    }
   }
 
   return (
     <div className="flex h-[calc(100vh-8.5rem)] flex-col gap-4">
-      {/* Header with language selector and history toggle */}
+      {/* Header with language selector, voice controls, and history */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div className="flex items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <MessageSquareHeart className="size-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">AI Health Consultation</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight">AI Health Consultation</h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                <Radio className="size-2.5 animate-pulse" /> Voice Enabled
+              </span>
+            </div>
             <p className="text-xs text-muted-foreground">
-              Multilingual symptom triage & clinical guidance
+              Multilingual symptom triage & voice consultation in Hindi and English
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Language toggle */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Language toggle: English & Hindi */}
           <div className="flex items-center rounded-lg border border-border bg-card p-1 text-xs">
             <button
               type="button"
-              onClick={() => setLanguage("en")}
+              onClick={() => {
+                setLanguage("en")
+                if (isListening) stopListening()
+                if (isSpeaking) stopSpeaking()
+              }}
               className={cn(
                 "rounded px-2.5 py-1 font-medium transition-colors",
-                language === "en" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"
+                language === "en" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
+              title="Switch to English voice & text"
             >
               English
             </button>
             <button
               type="button"
-              onClick={() => setLanguage("hi")}
+              onClick={() => {
+                setLanguage("hi")
+                if (isListening) stopListening()
+                if (isSpeaking) stopSpeaking()
+              }}
               className={cn(
                 "rounded px-2.5 py-1 font-medium transition-colors",
-                language === "hi" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"
+                language === "hi" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
+              title="हिंदी आवाज़ और टेक्स्ट में बदलें"
             >
               हिंदी (Hindi)
             </button>
           </div>
 
+          {/* Auto Read Aloud (Voice Assistant) Toggle */}
+          <Button
+            type="button"
+            variant={autoSpeak ? "default" : "outline"}
+            size="sm"
+            onClick={() => {
+              if (autoSpeak) stopSpeaking()
+              setAutoSpeak(!autoSpeak)
+            }}
+            className="gap-1.5 text-xs h-8"
+            title="Automatically read aloud new assistant replies in chosen language"
+          >
+            {autoSpeak ? (
+              <Volume2 className="size-3.5 animate-pulse text-primary-foreground" />
+            ) : (
+              <VolumeX className="size-3.5 text-muted-foreground" />
+            )}
+            <span className="hidden sm:inline">Voice Assistant</span>
+            <span className="text-[10px] font-bold uppercase opacity-85">{autoSpeak ? "ON" : "OFF"}</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
             onClick={() => setShowHistory(!showHistory)}
-            className="gap-1.5"
+            className="gap-1.5 h-8"
           >
             <History className="size-4" />
             <span className="hidden sm:inline">History</span>
           </Button>
 
           {turns.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={reset} title="Start new session">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (isSpeaking) stopSpeaking()
+                if (isListening) stopListening()
+                reset()
+              }}
+              title="Start new session"
+              className="h-8 px-2"
+            >
               <RotateCcw className="size-4" />
             </Button>
           )}
@@ -120,7 +243,7 @@ export default function ChatPage() {
                 </div>
                 <h3 className="mt-4 text-lg font-bold">How can AMRIT assist you today?</h3>
                 <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                  Describe your symptoms, ask about medications, or explore preventative wellness.
+                  Describe symptoms or click the microphone to speak in {language === "hi" ? "हिंदी" : "English"}.
                   AMRIT checks for medical emergencies automatically.
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -128,7 +251,7 @@ export default function ChatPage() {
                     "I have a fever, sore throat, and cough",
                     "What should I do for a mild sprain?",
                     "मुझे 2 दिन से सिरदर्द और चक्कर आ रहे हैं",
-                    "When is the next tetanus booster due?",
+                    "गले में खराश और सूखी खांसी के घरेलू उपाय",
                   ].map((preset) => (
                     <button
                       key={preset}
@@ -161,6 +284,8 @@ export default function ChatPage() {
                 }
 
                 if (turn.role === "assistant") {
+                  const isCurrentSpeaking = isSpeaking && currentlySpeakingId === turn.id
+
                   return (
                     <div key={turn.id} className="flex justify-start">
                       <div className="flex max-w-2xl items-start gap-2.5">
@@ -174,7 +299,39 @@ export default function ChatPage() {
 
                           <div className="rounded-2xl rounded-tl-none border border-border bg-background p-4 text-sm shadow-sm">
                             <div className="flex items-center justify-between gap-2 border-b border-border pb-2 mb-3">
-                              <span className="text-xs font-semibold text-primary">AMRIT AI Response</span>
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-semibold text-primary">AMRIT AI Response</span>
+                                {/* Voice Audio Listen Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleSpeakTurn(turn)}
+                                  className={cn(
+                                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer",
+                                    isCurrentSpeaking
+                                      ? "bg-destructive/15 text-destructive animate-pulse"
+                                      : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                  )}
+                                  title={
+                                    isCurrentSpeaking
+                                      ? "Stop playback"
+                                      : language === "hi"
+                                      ? "आवाज़ में सुनें (हिंदी)"
+                                      : "Read aloud in English"
+                                  }
+                                >
+                                  {isCurrentSpeaking ? (
+                                    <>
+                                      <VolumeX className="size-3" />
+                                      <span>Stop Audio</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Volume2 className="size-3" />
+                                      <span>Listen ({language === "hi" ? "हिंदी" : "EN"})</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
                               <RiskBadge level={turn.riskLevel} />
                             </div>
 
@@ -187,7 +344,7 @@ export default function ChatPage() {
                                 {turn.answer.possible_concerns && turn.answer.possible_concerns.length > 0 && (
                                   <div>
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                      Possible Concerns
+                                      {language === "hi" ? "संभावित समस्याएं (Possible Concerns)" : "Possible Concerns"}
                                     </h4>
                                     <ul className="mt-1 list-disc list-inside space-y-0.5 text-xs text-foreground/90">
                                       {turn.answer.possible_concerns.map((concern, idx) => (
@@ -200,15 +357,21 @@ export default function ChatPage() {
                                 {turn.answer.self_care && (
                                   <div>
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                      Self-Care Guidance
+                                      {language === "hi" ? "स्व-देखभाल उपाय (Self-Care Guidance)" : "Self-Care Guidance"}
                                     </h4>
-                                    <p className="mt-1 text-xs text-foreground/90">{turn.answer.self_care}</p>
+                                    <p className="mt-1 text-xs text-foreground/90">
+                                      {Array.isArray(turn.answer.self_care)
+                                        ? turn.answer.self_care.join(", ")
+                                        : turn.answer.self_care}
+                                    </p>
                                   </div>
                                 )}
 
                                 {turn.answer.warning_signs && turn.answer.warning_signs.length > 0 && (
                                   <div className="rounded-lg bg-destructive/10 p-2.5 text-destructive text-xs">
-                                    <span className="font-bold">Warning Signs:</span>
+                                    <span className="font-bold">
+                                      {language === "hi" ? "चेतावनी के संकेत (Warning Signs):" : "Warning Signs:"}
+                                    </span>
                                     <ul className="mt-1 list-disc list-inside">
                                       {turn.answer.warning_signs.map((sign, idx) => (
                                         <li key={idx}>{sign}</li>
@@ -217,10 +380,12 @@ export default function ChatPage() {
                                   </div>
                                 )}
 
-                                {turn.answer.next_step && (
+                                {(turn.answer.next_step || turn.answer.recommended_next_step) && (
                                   <div className="rounded-lg bg-accent p-2.5 text-accent-foreground text-xs">
-                                    <span className="font-semibold">Recommended Next Step:</span>{" "}
-                                    {turn.answer.next_step}
+                                    <span className="font-semibold">
+                                      {language === "hi" ? "सलाह / अगला कदम:" : "Recommended Next Step:"}
+                                    </span>{" "}
+                                    {turn.answer.next_step || turn.answer.recommended_next_step}
                                   </div>
                                 )}
                               </div>
@@ -252,14 +417,43 @@ export default function ChatPage() {
             {pending && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Spinner className="size-4 text-primary" />
-                <span>AMRIT is analyzing symptoms...</span>
+                <span>
+                  {language === "hi" ? "AMRIT लक्षणों का विश्लेषण कर रहा है..." : "AMRIT is analyzing symptoms..."}
+                </span>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Box */}
+          {/* Input Box with Voice Chat Controls */}
           <form onSubmit={handleSend} className="border-t border-border p-3 sm:p-4 bg-card">
+            {/* Live Voice Recording Status Banner */}
+            {isListening && (
+              <div className="mb-2.5 flex items-center justify-between rounded-xl border border-primary/40 bg-primary/10 px-3.5 py-2 text-xs text-primary animate-pulse">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="relative flex size-2.5 shrink-0">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75"></span>
+                    <span className="relative inline-flex size-2.5 rounded-full bg-primary"></span>
+                  </span>
+                  <span className="font-semibold shrink-0">
+                    {language === "hi" ? "बोलिए, हिंदी में सुन रहे हैं..." : "Listening in English..."}
+                  </span>
+                  {interimTranscript && (
+                    <span className="truncate italic text-foreground font-normal">
+                      &ldquo;{interimTranscript}&rdquo;
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={stopListening}
+                  className="rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 ml-2"
+                >
+                  Done
+                </button>
+              </div>
+            )}
+
             <div className="flex items-end gap-2">
               <Textarea
                 value={input}
@@ -271,20 +465,63 @@ export default function ChatPage() {
                   }
                 }}
                 placeholder={
-                  language === "hi"
-                    ? "अपने लक्षणों का वर्णन करें (उदा. मुझे 2 दिन से बुखार है)..."
-                    : "Describe symptoms or health questions (e.g. fever, headaches)..."
+                  isListening
+                    ? language === "hi"
+                      ? "सुन रहे हैं... बोलिए..."
+                      : "Listening... speak now..."
+                    : language === "hi"
+                    ? "अपने लक्षणों का वर्णन करें या माइक पर क्लिक करके हिंदी में बोलें..."
+                    : "Describe symptoms or tap mic to speak in English..."
                 }
                 className="min-h-[48px] max-h-32 resize-none text-sm"
                 rows={1}
                 disabled={pending}
               />
+
+              {/* Voice Chat Microphone Button */}
+              <Button
+                type="button"
+                variant={isListening ? "destructive" : "outline"}
+                size="lg"
+                onClick={handleMicToggle}
+                disabled={pending}
+                className={cn(
+                  "h-12 w-12 shrink-0 rounded-lg transition-all",
+                  isListening
+                    ? "animate-pulse border-destructive bg-destructive text-destructive-foreground shadow-md"
+                    : "border-primary/30 text-primary hover:border-primary hover:bg-primary/10"
+                )}
+                title={
+                  isListening
+                    ? "Stop voice input"
+                    : language === "hi"
+                    ? "हिंदी में बोलें (Click to speak in Hindi)"
+                    : "Speak in English (Click to speak in English)"
+                }
+              >
+                {isListening ? <Square className="size-4 fill-current" /> : <Mic className="size-5" />}
+                <span className="sr-only">
+                  {isListening ? "Stop listening" : language === "hi" ? "हिंदी आवाज़" : "Voice input"}
+                </span>
+              </Button>
+
               <Button type="submit" size="lg" disabled={!input.trim() || pending} className="h-12 px-5">
                 {pending ? <Spinner /> : <Send className="size-4" />}
                 <span className="sr-only">Send</span>
               </Button>
             </div>
-            <div className="mt-2 text-center">
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground px-1">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                  <Mic className="size-3 text-primary" />
+                  Voice Mode:
+                </span>
+                <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-primary">
+                  {language === "hi" ? "हिंदी (Hindi - hi-IN)" : "English (en-IN)"}
+                </span>
+                <span className="text-muted-foreground">· Tap mic to talk</span>
+              </div>
               <MedicalDisclaimer />
             </div>
           </form>
