@@ -74,13 +74,22 @@ export interface VaccinationInput {
 
 export interface ChatAnswer {
   summary?: string
+  possible_conditions?: Array<{ name: string; confidence?: number }>
   possible_concerns?: string[]
   severity?: string
-  self_care?: string
+  risk_level?: string
+  emergency?: boolean
+  self_care?: string | string[]
   warning_signs?: string[]
+  hospital_guidance?: string
+  recovery_timeline?: string
+  specialist_consultation?: string
+  when_to_seek_care?: string
   next_step?: string
+  recommended_next_step?: string
   sources?: Array<string | { title?: string; url?: string; name?: string }>
   disclaimer?: string
+  [key: string]: unknown
 }
 
 export interface ChatRequest {

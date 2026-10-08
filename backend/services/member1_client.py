@@ -20,7 +20,7 @@ def ask_member1(question: str, language: str = "en") -> dict:
             "question": question,
             "language": language
         },
-        timeout=90
+        timeout=2
     )
 
     response.raise_for_status()

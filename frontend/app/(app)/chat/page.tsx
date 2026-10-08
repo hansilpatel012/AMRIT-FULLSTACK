@@ -16,6 +16,9 @@ import {
   VolumeX,
   Square,
   Radio,
+  Building2,
+  Clock,
+  Stethoscope,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -76,9 +79,14 @@ export default function ChatPage() {
 
         const parts = [
           turn.answer.summary,
-          concerns ? `Possible concerns: ${concerns}` : "",
-          selfCare ? `Guidance: ${selfCare}` : "",
-          turn.answer.next_step || "",
+          concerns ? (language === "hi" ? `संभावित समस्याएं: ${concerns}` : `Possible concerns: ${concerns}`) : "",
+          selfCare ? (language === "hi" ? `स्व-देखभाल उपाय: ${selfCare}` : `Self-care steps: ${selfCare}`) : "",
+          turn.answer.hospital_guidance ? (language === "hi" ? `अस्पताल निर्देश: ${turn.answer.hospital_guidance}` : `Hospital guidance: ${turn.answer.hospital_guidance}`) : "",
+          turn.answer.recovery_timeline ? (language === "hi" ? `ठीक होने का समय: ${turn.answer.recovery_timeline}` : `Recovery timeline: ${turn.answer.recovery_timeline}`) : "",
+          (turn.answer.specialist_consultation || turn.answer.when_to_seek_care)
+            ? (language === "hi" ? `विशेषज्ञ परामर्श: ${turn.answer.specialist_consultation || turn.answer.when_to_seek_care}` : `Specialist consultation: ${turn.answer.specialist_consultation || turn.answer.when_to_seek_care}`)
+            : "",
+          turn.answer.next_step || turn.answer.recommended_next_step || "",
         ].filter(Boolean)
 
         textToSpeak = parts.join(". ")
@@ -354,16 +362,86 @@ export default function ChatPage() {
                                   </div>
                                 )}
 
-                                {turn.answer.self_care && (
-                                  <div>
-                                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                      {language === "hi" ? "स्व-देखभाल उपाय (Self-Care Guidance)" : "Self-Care Guidance"}
-                                    </h4>
-                                    <p className="mt-1 text-xs text-foreground/90">
-                                      {Array.isArray(turn.answer.self_care)
-                                        ? turn.answer.self_care.join(", ")
-                                        : turn.answer.self_care}
+                                {/* Self-Care Guidance - strictly rendered in bullet points */}
+                                {(() => {
+                                  const selfCareItems: string[] = Array.isArray(turn.answer.self_care)
+                                    ? turn.answer.self_care
+                                    : typeof turn.answer.self_care === "string"
+                                    ? turn.answer.self_care
+                                        .split(/(?:\r?\n|[•●▪-]\s*|\d+\.\s+)/)
+                                        .map((s) => s.trim())
+                                        .filter((s) => s.length > 0)
+                                    : []
+
+                                  if (selfCareItems.length === 0) return null
+
+                                  return (
+                                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs">
+                                      <h4 className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-primary">
+                                        <Sparkles className="size-3.5" />
+                                        {language === "hi"
+                                          ? "स्व-देखभाल उपाय (Self-Care Guidance):"
+                                          : "Self-Care Guidance (Key Actions):"}
+                                      </h4>
+                                      <ul className="mt-2 list-disc list-inside space-y-1.5 text-foreground/90 leading-relaxed">
+                                        {selfCareItems.map((item, idx) => (
+                                          <li key={idx} className="pl-0.5">
+                                            {item}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )
+                                })()}
+
+                                {/* Hospital Consultation Guidance */}
+                                {turn.answer.hospital_guidance && (
+                                  <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-400">
+                                    <div className="flex items-center gap-1.5 font-bold mb-1">
+                                      <Building2 className="size-3.5 shrink-0 text-red-600 dark:text-red-400" />
+                                      <span>
+                                        {language === "hi"
+                                          ? "अस्पताल परामर्श निर्देश (Hospital Consultation Guidance):"
+                                          : "When to Consult Hospital / Emergency Care:"}
+                                      </span>
+                                    </div>
+                                    <p className="text-foreground/90 leading-relaxed pl-5">
+                                      {turn.answer.hospital_guidance}
                                     </p>
+                                  </div>
+                                )}
+
+                                {/* Recovery Time Period & Specialist Consultation */}
+                                {(turn.answer.recovery_timeline || turn.answer.specialist_consultation || turn.answer.when_to_seek_care) && (
+                                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs space-y-2">
+                                    {turn.answer.recovery_timeline && (
+                                      <div className="flex items-start gap-2">
+                                        <Clock className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                        <div>
+                                          <span className="font-semibold text-amber-900 dark:text-amber-300">
+                                            {language === "hi"
+                                              ? "अपेक्षित ठीक होने की समयावधि (Recovery Timeframe):"
+                                              : "Expected Recovery Time Period:"}
+                                          </span>{" "}
+                                          <span className="text-foreground/90">{turn.answer.recovery_timeline}</span>
+                                        </div>
+                                      </div>
+                                    )}
+                                    {(turn.answer.specialist_consultation || turn.answer.when_to_seek_care) && (
+                                      <div className="flex items-start gap-2">
+                                        <Stethoscope className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                        <div>
+                                          <span className="font-semibold text-amber-900 dark:text-amber-300">
+                                            {language === "hi"
+                                              ? "यदि इस समयावधि में ठीक न हों तो विशेषज्ञ डॉक्टर से परामर्श लें:"
+                                              : "Consult Specialist if not cured within this time period:"}
+                                          </span>{" "}
+                                          <span className="text-foreground/90 leading-relaxed">
+                                            {turn.answer.specialist_consultation || turn.answer.when_to_seek_care}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
                                 )}
 

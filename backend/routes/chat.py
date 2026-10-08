@@ -228,68 +228,70 @@ def chat(
         risk_level = "LOW"
 
     # ------------------------------------------------
-    # 4. Call Member 1 AI/RAG service
+    # 4. Generate AI response (Member 1 microservice or AMRIT Clinical Intelligence Engine)
     # ------------------------------------------------
 
-    try:
-        language = request.language.lower()
-        if language not in ["en", "hi"]:
-            language = "en"
+    language = request.language.lower()
+    if language not in ["en", "hi"]:
+        language = "en"
 
-        ai_result = ask_member1(
+    ai_result = None
+    try:
+        raw_m1 = ask_member1(
             question=request.message,
             language=language
         )
+        if isinstance(raw_m1, dict) and raw_m1.get("answer"):
+            m1_ans = raw_m1["answer"]
+            m1_summary = str(m1_ans.get("summary", "") if isinstance(m1_ans, dict) else "")
+            if "several possible causes" not in m1_summary.lower() and (isinstance(m1_ans, dict) and m1_ans.get("self_care")):
+                ai_result = raw_m1
+    except Exception:
+        pass
 
-    except Exception as e:
-        # Fallback to internal AMRIT AI response service if Member 1 microservice is offline
-        fallback_resp = generate_ai_response(
+    if not ai_result:
+        clinical_resp = generate_ai_response(
             message=request.message,
             language=request.language
         )
         if intent_result["is_emergency"]:
-            fallback_resp["summary"] = "Your symptoms indicate a possible medical emergency."
-            fallback_resp["emergency"] = True
-            fallback_resp["risk_level"] = "HIGH"
-            fallback_resp["when_to_seek_care"] = "Seek immediate emergency medical attention (Call 112 or 108)."
-            fallback_resp["recommended_next_step"] = "Call emergency services immediately or visit the nearest emergency room."
+            clinical_resp["summary"] = "Your symptoms indicate a possible medical emergency." if language == "en" else "आपके लक्षण एक संभावित मेडिकल इमरजेंसी का संकेत देते हैं।"
+            clinical_resp["emergency"] = True
+            clinical_resp["risk_level"] = "high"
+            clinical_resp["when_to_seek_care"] = "Seek immediate emergency medical attention (Call 112 or 108)." if language == "en" else "तुरंत आपातकालीन चिकित्सा सहायता लें (112 या 108 पर कॉल करें)।"
+            clinical_resp["recommended_next_step"] = "Call emergency services immediately or visit the nearest emergency room." if language == "en" else "तुरंत आपातकालीन सेवाओं को कॉल करें या निकटतम आपातकालीन अस्पताल जाएं।"
         elif intent_result["category"] == "VACCINATION_QUERY":
-            fallback_resp["summary"] = "Guidance regarding vaccinations and schedule tracking."
-            fallback_resp["recommended_next_step"] = "Review your AMRIT vaccination tracker or visit a primary healthcare centre."
+            clinical_resp["summary"] = "Guidance regarding vaccinations and schedule tracking." if language == "en" else "टीकाकरण और टीकाकरण अनुसूची से संबंधित मार्गदर्शन।"
+            clinical_resp["recommended_next_step"] = "Review your AMRIT vaccination tracker or visit a primary healthcare centre." if language == "en" else "अपने AMRIT टीकाकरण ट्रैकर की समीक्षा करें या प्राथमिक स्वास्थ्य केंद्र जाएं।"
+
+        c_risk = str(clinical_resp.get("risk_level", "moderate")).lower()
         ai_result = {
-            "answer": fallback_resp,
-            "emergency": intent_result["is_emergency"],
-            "safety_level": "critical" if intent_result["is_emergency"] else ("warning" if risk_level == "MODERATE" else "safe")
+            "answer": clinical_resp,
+            "emergency": clinical_resp.get("emergency", False) or intent_result["is_emergency"],
+            "safety_level": "critical" if (clinical_resp.get("emergency") or intent_result["is_emergency"] or c_risk == "high") else ("warning" if c_risk == "moderate" else "safe")
         }
 
     # ------------------------------------------------
-    # 5. Extract Member 1 response
+    # 5. Extract AI response
     # ------------------------------------------------
 
     answer = ai_result.get("answer", {})
-
-    # Member 1 returns emergency/safety information.
-    member1_emergency = ai_result.get(
-        "emergency",
-        False
-    )
-
-    safety_level = ai_result.get(
-        "safety_level",
-        "safe"
-    )
+    member1_emergency = ai_result.get("emergency", False)
+    safety_level = ai_result.get("safety_level", "safe")
 
     # ------------------------------------------------
-    # 6. Update risk level using Member 1 safety result
+    # 6. Update risk level using clinical intelligence result
     # ------------------------------------------------
 
-    if member1_emergency or safety_level == "critical":
+    if isinstance(answer, dict) and answer.get("risk_level"):
+        ans_risk = str(answer.get("risk_level")).upper()
+        if ans_risk in ["LOW", "MODERATE", "HIGH"]:
+            risk_level = ans_risk
 
+    if intent_result["is_emergency"] or member1_emergency or (isinstance(answer, dict) and answer.get("emergency")):
         risk_level = "HIGH"
-
-    elif safety_level == "warning":
-
-        risk_level = "MODERATE"
+    elif safety_level == "critical":
+        risk_level = "HIGH"
 
     # ------------------------------------------------
     # 7. Save complete AI response
