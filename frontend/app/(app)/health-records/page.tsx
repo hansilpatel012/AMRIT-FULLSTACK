@@ -11,6 +11,7 @@ import {
   Calendar,
   Activity,
   Heart,
+  Trash2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,9 +21,19 @@ import { Badge } from "@/components/ui/badge"
 import { Spinner } from "@/components/ui/spinner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { useHealthRecords, SWR_KEYS } from "@/hooks/use-amrit-data"
-import { createHealthRecord, getErrorMessage } from "@/lib/api"
+import { createHealthRecord, deleteHealthRecord, getErrorMessage } from "@/lib/api"
 import { formatDate } from "@/lib/format"
+import { toast } from "sonner"
+import type { HealthRecord } from "@/lib/types"
 
 export default function HealthRecordsPage() {
   const { data: records, isLoading, error } = useHealthRecords()
@@ -31,6 +42,11 @@ export default function HealthRecordsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [search, setSearch] = useState("")
+
+  // Delete state
+  const [recordToDelete, setRecordToDelete] = useState<HealthRecord | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // Form fields
   const [bloodGroup, setBloodGroup] = useState("")
@@ -52,6 +68,7 @@ export default function HealthRecordsPage() {
       })
       await mutate(SWR_KEYS.healthRecords)
       setSubmitSuccess(true)
+      toast.success("Health record added successfully")
       setBloodGroup("")
       setAllergies("")
       setConditions("")
@@ -64,6 +81,25 @@ export default function HealthRecordsPage() {
       setSubmitError(getErrorMessage(err))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleDeleteConfirm() {
+    if (!recordToDelete || recordToDelete.id === undefined) return
+    setDeleting(true)
+    setDeleteError(null)
+
+    try {
+      await deleteHealthRecord(recordToDelete.id)
+      await mutate(SWR_KEYS.healthRecords)
+      toast.success("Health record deleted successfully")
+      setRecordToDelete(null)
+    } catch (err) {
+      const msg = getErrorMessage(err)
+      setDeleteError(msg)
+      toast.error(msg)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -205,7 +241,7 @@ export default function HealthRecordsPage() {
           {filteredRecords.map((record) => (
             <Card key={record.id} className="transition-all hover:shadow-md">
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   {record.bloodGroup ? (
                     <Badge variant="outline" className="font-bold text-primary border-primary/30">
                       Blood Group: {record.bloodGroup}
@@ -213,9 +249,27 @@ export default function HealthRecordsPage() {
                   ) : (
                     <Badge variant="secondary">Health Record</Badge>
                   )}
-                  <span className="text-xs text-muted-foreground">
-                    {record.createdAt ? formatDate(record.createdAt) : "Recorded"}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground">
+                      {record.createdAt ? formatDate(record.createdAt) : "Recorded"}
+                    </span>
+                    {record.id !== undefined && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => {
+                          setDeleteError(null)
+                          setRecordToDelete(record)
+                        }}
+                        className="text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                        title="Delete health record"
+                        aria-label="Delete health record"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
@@ -278,6 +332,105 @@ export default function HealthRecordsPage() {
           )}
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={Boolean(recordToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setRecordToDelete(null)
+            setDeleteError(null)
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-destructive mb-1">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+                <Trash2 className="size-4" />
+              </div>
+              <DialogTitle className="text-lg font-bold">Delete Health Record</DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Are you sure you want to permanently delete this health record? This action will remove it from your clinical profile and cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          {recordToDelete && (
+            <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 space-y-2 text-xs">
+              {recordToDelete.bloodGroup && (
+                <div className="flex items-center gap-1.5">
+                  <span className="font-semibold text-foreground">Blood Group:</span>
+                  <Badge variant="outline" className="text-xs font-bold text-primary border-primary/30 py-0 h-5">
+                    {recordToDelete.bloodGroup}
+                  </Badge>
+                </div>
+              )}
+              {recordToDelete.conditions && recordToDelete.conditions.length > 0 && (
+                <div>
+                  <span className="font-semibold text-foreground">Conditions: </span>
+                  <span className="text-muted-foreground">{recordToDelete.conditions.join(", ")}</span>
+                </div>
+              )}
+              {recordToDelete.allergies && recordToDelete.allergies.length > 0 && (
+                <div>
+                  <span className="font-semibold text-destructive">Allergies: </span>
+                  <span className="text-destructive/90">{recordToDelete.allergies.join(", ")}</span>
+                </div>
+              )}
+              {recordToDelete.notes && (
+                <div>
+                  <span className="font-semibold text-foreground">Notes: </span>
+                  <span className="text-muted-foreground line-clamp-2">{recordToDelete.notes}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {deleteError && (
+            <div className="flex items-center gap-2 rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{deleteError}</span>
+            </div>
+          )}
+
+          <DialogFooter className="pt-2 sm:justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={deleting}
+              onClick={() => {
+                setRecordToDelete(null)
+                setDeleteError(null)
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={deleting}
+              onClick={handleDeleteConfirm}
+              className="gap-2"
+            >
+              {deleting ? (
+                <>
+                  <Spinner data-icon="inline-start" />
+                  <span>Deleting...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="size-3.5" />
+                  <span>Delete Record</span>
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
+

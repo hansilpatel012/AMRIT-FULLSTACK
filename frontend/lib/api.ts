@@ -335,6 +335,12 @@ export function createHealthRecord(input: HealthRecordInput) {
   })
 }
 
+export function deleteHealthRecord(id: string | number) {
+  return apiRequest<{ message: string; id: number }>(`${ENDPOINTS.healthRecords}/${id}`, {
+    method: "DELETE",
+  })
+}
+
 export async function getVaccinations(): Promise<Vaccination[]> {
   const data = await apiRequest<unknown>(ENDPOINTS.vaccinations)
   return toArray<Vaccination>(data)

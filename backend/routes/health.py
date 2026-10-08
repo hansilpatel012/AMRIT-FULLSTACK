@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
@@ -49,3 +49,30 @@ def get_health_records(
     )
 
     return records
+
+
+@router.delete("/records/{record_id}")
+def delete_health_record(
+    record_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    record = (
+        db.query(HealthRecord)
+        .filter(
+            HealthRecord.id == record_id,
+            HealthRecord.user_id == current_user
+        )
+        .first()
+    )
+
+    if not record:
+        raise HTTPException(
+            status_code=404,
+            detail="Health record not found or you do not have permission to delete it"
+        )
+
+    db.delete(record)
+    db.commit()
+
+    return {"message": "Health record deleted successfully", "id": record_id}
