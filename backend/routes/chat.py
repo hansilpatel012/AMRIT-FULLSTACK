@@ -255,14 +255,19 @@ def chat(
             language=request.language
         )
         if intent_result["is_emergency"]:
-            clinical_resp["summary"] = "Your symptoms indicate a possible medical emergency." if language == "en" else "आपके लक्षण एक संभावित मेडिकल इमरजेंसी का संकेत देते हैं।"
             clinical_resp["emergency"] = True
             clinical_resp["risk_level"] = "high"
-            clinical_resp["when_to_seek_care"] = "Seek immediate emergency medical attention (Call 112 or 108)." if language == "en" else "तुरंत आपातकालीन चिकित्सा सहायता लें (112 या 108 पर कॉल करें)।"
-            clinical_resp["recommended_next_step"] = "Call emergency services immediately or visit the nearest emergency room." if language == "en" else "तुरंत आपातकालीन सेवाओं को कॉल करें या निकटतम आपातकालीन अस्पताल जाएं।"
+            if not clinical_resp.get("summary"):
+                clinical_resp["summary"] = "Your symptoms indicate a possible medical emergency." if language == "en" else "आपके लक्षण एक संभावित मेडिकल इमरजेंसी का संकेत देते हैं।"
+            if not clinical_resp.get("when_to_seek_care"):
+                clinical_resp["when_to_seek_care"] = "Seek immediate emergency medical attention (Call 112 or 108)." if language == "en" else "तुरंत आपातकालीन चिकित्सा सहायता लें (112 या 108 पर कॉल करें)।"
+            if not clinical_resp.get("recommended_next_step"):
+                clinical_resp["recommended_next_step"] = "Call emergency services immediately or visit the nearest emergency room." if language == "en" else "तुरंत आपातकालीन सेवाओं को कॉल करें या निकटतम आपातकालीन अस्पताल जाएं।"
         elif intent_result["category"] == "VACCINATION_QUERY":
-            clinical_resp["summary"] = "Guidance regarding vaccinations and schedule tracking." if language == "en" else "टीकाकरण और टीकाकरण अनुसूची से संबंधित मार्गदर्शन।"
-            clinical_resp["recommended_next_step"] = "Review your AMRIT vaccination tracker or visit a primary healthcare centre." if language == "en" else "अपने AMRIT टीकाकरण ट्रैकर की समीक्षा करें या प्राथमिक स्वास्थ्य केंद्र जाएं।"
+            if not clinical_resp.get("summary"):
+                clinical_resp["summary"] = "Guidance regarding vaccinations and schedule tracking." if language == "en" else "टीकाकरण और टीकाकरण अनुसूची से संबंधित मार्गदर्शन।"
+            if not clinical_resp.get("recommended_next_step"):
+                clinical_resp["recommended_next_step"] = "Review your AMRIT vaccination tracker or visit a primary healthcare centre." if language == "en" else "अपने AMRIT टीकाकरण ट्रैकर की समीक्षा करें या प्राथमिक स्वास्थ्य केंद्र जाएं।"
 
         c_risk = str(clinical_resp.get("risk_level", "moderate")).lower()
         ai_result = {

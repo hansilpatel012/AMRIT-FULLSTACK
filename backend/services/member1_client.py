@@ -14,15 +14,16 @@ def ask_member1(question: str, language: str = "en") -> dict:
     if not question or not question.strip():
         raise ValueError("Question cannot be empty")
 
-    response = requests.post(
-        f"{MEMBER1_API_URL}/ask",
-        json={
-            "question": question,
-            "language": language
-        },
-        timeout=2
-    )
-
-    response.raise_for_status()
-
-    return response.json()
+    try:
+        response = requests.post(
+            f"{MEMBER1_API_URL}/ask",
+            json={
+                "question": question,
+                "language": language
+            },
+            timeout=0.25
+        )
+        response.raise_for_status()
+        return response.json()
+    except Exception:
+        return {}
