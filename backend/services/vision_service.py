@@ -191,28 +191,28 @@ def _resp_eczema(is_hi: bool) -> VisionResponse:
 def _resp_burn(is_hi: bool) -> VisionResponse:
     if is_hi:
         return VisionResponse(
-            observation="त्वचा पर एकसमान तीव्र लालिमा (intense confluent erythema), सतही संवेदनशीलता और गर्मी दिखाई दे रही है जो थर्मल बर्न या गंभीर सनबर्न के अनुरूप है।",
+            observation="त्वचा पर थर्मल बर्न / जलने का निशान (Scald / Thermal Burn Mark), सतही एपिडर्मल छिलन और तीव्र लालिमा (confluent denuded erythema) दिखाई दे रही है, जो गर्म वस्तु या तरल पदार्थ से त्वचा के जलने के अनुरूप है।",
             possible_concerns=[
-                "प्रथम डिग्री का सतही थर्मल बर्न (First-Degree Thermal Burn)",
-                "तीव्र सनबर्न (Acute Severe Photodermatitis)",
-                "आंशिक मोटाई का द्वितीय-डिग्री बर्न (यदि छाले उभरें)"
+                "थर्मल बर्न या जलने का निशान (Thermal Burn / Scald Injury)",
+                "आंशिक मोटाई का द्वितीय-डिग्री बर्न (Superficial Partial-Thickness Burn)",
+                "तीव्र सनबर्न या रासायनिक जलन (Acute Chemical / Solar Burn)"
             ],
             risk_level="MODERATE",
-            recommended_next_step="प्रभावित त्वचा को तुरंत 15 मिनट के लिए नल के ठंडे बहते पानी के नीचे रखें (बर्फ सीधे न लगाएं)। शुद्ध एलोवेरा जेल या बर्न क्रीम लगाएं। यदि जलने का क्षेत्र 2 इंच से बड़ा हो या चेहरे/हाथों पर हो, तो तुरंत अस्पताल जाएं।",
+            recommended_next_step="प्रभावित त्वचा को तुरंत 15 मिनट के लिए नल के ठंडे बहते पानी के नीचे रखें (बर्फ सीधे न लगाएं)। छालों या छिलती त्वचा को न खींचें। शुद्ध स्टेराइल बर्न जेल या एलोवेरा लगाएं। यदि जलने का क्षेत्र 2 इंच से बड़ा हो, छाले हों, या चेहरे/हाथों पर हो, तो तुरंत अस्पताल इमरजेंसी में जाएं।",
             needs_professional_help=True,
-            disclaimer="अमृत (AMRIT) केवल स्वास्थ्य मार्गदर्शन प्रदान करता है।"
+            disclaimer="अमृत (AMRIT) केवल स्वास्थ्य मार्गदर्शन प्रदान करता है। यह एक औपचारिक चिकित्सा निदान नहीं है।"
         )
     return VisionResponse(
-        observation="Uniform confluent cutaneous erythema with epidermal heat retention and exquisite tenderness, consistent with superficial thermal injury or acute solar radiation burn.",
+        observation="Cutaneous surface exhibits an acute thermal burn mark / scald injury characterized by confluent denuded erythematous dermis, peripheral epidermal peeling margin, and exquisite localized tenderness.",
         possible_concerns=[
-            "First-Degree Superficial Thermal Burn",
-            "Acute Severe Sunburn (Photodermatitis)",
-            "Superficial Partial-Thickness Burn (if micro-vesicles develop)"
+            "Thermal Burn Mark / Scald Injury",
+            "Superficial Partial-Thickness Dermal Burn (with epidermal detachment)",
+            "Acute Severe Photodermatitis or Contact Thermal Injury"
         ],
         risk_level="MODERATE",
-        recommended_next_step="Immerse or flush under cool, running tap water for 15 minutes (do not apply raw ice). Apply sterile pure aloe vera or medical-grade burn gel. Seek urgent hospital emergency evaluation if the burn area exceeds 2 inches or involves face, hands, or joints.",
+        recommended_next_step="Immediately irrigate the burned area under cool running tap water for 15-20 minutes (never apply ice directly). Do not peel detached epidermis or pop blisters. Apply sterile medical-grade burn hydrogel. Seek urgent hospital emergency evaluation if the burn involves face, hands, or is larger than 2 inches.",
         needs_professional_help=True,
-        disclaimer="AMRIT visual assessment is informational guidance."
+        disclaimer="AMRIT visual assessment is informational guidance, not a definitive diagnosis."
     )
 
 
@@ -353,6 +353,64 @@ def _resp_mole(is_hi: bool) -> VisionResponse:
         recommended_next_step="Monitor utilizing the clinical ABCDE melanoma checklist (Asymmetry, Border irregularity, Color variegation, Diameter >6mm, Evolving change). Consult a Dermatologist for clinical dermatoscopy if the lesion itches, bleeds, or changes rapidly.",
         needs_professional_help=True,
         disclaimer="AMRIT visual assessment is informational guidance."
+    )
+
+
+def _resp_rash(is_hi: bool) -> VisionResponse:
+    if is_hi:
+        return VisionResponse(
+            observation="त्वचा की सतह पर लाल दाने, चकत्ते (erythematous macules/papules), सूजन और एलर्जी जनित लाली दिखाई दे रही है, जो एक्यूट स्किन रैश या कॉन्टैक्ट डर्मेटाइटिस के अनुकूल है।",
+            possible_concerns=[
+                "तीव्र त्वचा चकत्ते / एलर्जी (Acute Erythematous Rash)",
+                "एलर्जिक / इरिटेंट कॉन्टैक्ट डर्मेटाइटिस (Contact Dermatitis)",
+                "वायरल या दवा जनित एक्सेंथेम (Drug / Viral Exanthem)",
+                "रोसैसिया या फेशियल डर्मेटाइटिस"
+            ],
+            risk_level="MODERATE",
+            recommended_next_step="प्रभावित त्वचा को ठंडे पानी से साफ करें और रगड़ने या खुजलाने से बचें। सौम्य कैलामाइन लोशन या खुशबूरहित मॉइस्चराइजर लगाएं। किसी नए साबुन, क्रीम, परफ्यूम या दवा के संपर्क से बचें। यदि 48 घंटे में चकत्ते बढ़ें या सांस लेने में तकलीफ हो, तो तुरंत त्वचा विशेषज्ञ (Dermatologist) या अस्पताल जाएं।",
+            needs_professional_help=True,
+            disclaimer="अमृत (AMRIT) केवल स्वास्थ्य मार्गदर्शन प्रदान करता है। यह एक औपचारिक चिकित्सा निदान नहीं है।"
+        )
+    return VisionResponse(
+        observation="Cutaneous surface presents with confluent to disseminated erythematous maculopapular rash, localized micro-inflammation, and dermal sensitivity, consistent with acute reactive dermatitis or cutaneous exanthem.",
+        possible_concerns=[
+            "Acute Cutaneous Erythematous Rash",
+            "Contact Dermatitis (Allergic or Irritant origin)",
+            "Viral or Drug-induced Exanthematous Eruption",
+            "Facial Rosacea / Inflammatory Dermatosis"
+        ],
+        risk_level="MODERATE",
+        recommended_next_step="Gently cleanse with cool water and avoid harsh soaps, fragrances, or rubbing. Apply soothing calamine lotion or hypoallergenic emollient. Discontinue any newly introduced topical cosmetics or suspect medications. Consult a Dermatologist if the rash spreads, blisters, or does not improve within 48 to 72 hours.",
+        needs_professional_help=True,
+        disclaimer="AMRIT visual assessment is informational guidance, not a definitive diagnosis."
+    )
+
+
+def _resp_hyperpigmentation(is_hi: bool) -> VisionResponse:
+    if is_hi:
+        return VisionResponse(
+            observation="त्वचा पर बिना किसी तीव्र लाली के अतिरिक्त मेलानिन जमाव के कारण गहरे भूरे या काले धब्बे (focal/diffuse hyperpigmented macules) दिखाई दे रहे हैं, जो मेलास्मा या पोस्ट-इन्फ्लेमेटरी हाइपरपिग्मेंटेशन के अनुकूल हैं।",
+            possible_concerns=[
+                "मेलास्मा / झाइयां (Melasma / Chloasma)",
+                "पोस्ट-इन्फ्लेमेटरी हाइपरपिग्मेंटेशन (PIH - पूर्व मुहांसे या चोट के बाद काले निशान)",
+                "सन स्पॉट्स / लेंटिजाइन्स (Solar Lentigines)"
+            ],
+            risk_level="LOW",
+            recommended_next_step="धूप से सुरक्षा के लिए रोजाना दिन में हर 3-4 घंटे में ब्रॉड-स्पेक्ट्रम सनस्क्रीन (SPF 50+) लगाएं। त्वचा को अत्यधिक रगड़ने या बिना डॉक्टर की सलाह के ब्लीच/कठोर एसिड क्रीम से बचें। टॉपिकल विटामिन सी, एज़ेलिक एसिड या कोजिक एसिड सीरम और लक्षित पिगमेंटेशन उपचार के लिए त्वचा विशेषज्ञ (Dermatologist) से परामर्श लें।",
+            needs_professional_help=True,
+            disclaimer="अमृत (AMRIT) केवल स्वास्थ्य मार्गदर्शन प्रदान करता है।"
+        )
+    return VisionResponse(
+        observation="Cutaneous surface exhibits focal to patchy hyperpigmented brown/tan macules with heightened melanin concentration and normal baseline texture without active erythema or epidermal breakdown.",
+        possible_concerns=[
+            "Melasma / Chloasma (Hormonal or UV-induced hyperpigmentation)",
+            "Post-Inflammatory Hyperpigmentation (PIH following prior blemish/injury)",
+            "Solar Lentigines / Epidermal Sun Spots"
+        ],
+        risk_level="LOW",
+        recommended_next_step="Consistently apply broad-spectrum mineral/chemical sunscreen (SPF 50+ / PA++++) daily to prevent melanin darkening. Avoid abrasive exfoliants or unverified skin lightening agents. Consult a Dermatologist for medical topical depigmenting regimens (Azelaic Acid, Tranexamic Acid, or Vitamin C) and professional management.",
+        needs_professional_help=True,
+        disclaimer="AMRIT visual assessment is informational guidance, not a definitive diagnosis."
     )
 
 
@@ -669,92 +727,91 @@ def analyze_image_heuristics(
             disclaimer="AMRIT provides health guidance, not a definitive diagnosis."
         )
 
-    # 1. Feature extraction at normalized resolution
+    # 1. Feature extraction with letterbox & canvas padding removal
     thumb = img.resize((80, 80))
-    pixels = [thumb.getpixel((x, y)) for y in range(80) for x in range(80)]
-    n = len(pixels)
+    valid_mask = [[True for _ in range(80)] for _ in range(80)]
+    for y in range(80):
+        for x in range(80):
+            p = thumb.getpixel((x, y))
+            # Mask out black letterboxing borders (<38) and pure white background (>242)
+            if (p[0] < 38 and p[1] < 38 and p[2] < 38) or (p[0] > 242 and p[1] > 242 and p[2] > 242):
+                valid_mask[y][x] = False
 
-    r_vals = [p[0] for p in pixels]
-    g_vals = [p[1] for p in pixels]
-    b_vals = [p[2] for p in pixels]
+    valid_pixels = [thumb.getpixel((x, y)) for y in range(80) for x in range(80) if valid_mask[y][x]]
+    if len(valid_pixels) < 200:
+        valid_pixels = [thumb.getpixel((x, y)) for y in range(80) for x in range(80)]
+        valid_mask = [[True for _ in range(80)] for _ in range(80)]
 
-    saturations = [max(p) - min(p) for p in pixels]
+    n = len(valid_pixels)
+
+    r_vals = [p[0] for p in valid_pixels]
+    g_vals = [p[1] for p in valid_pixels]
+    b_vals = [p[2] for p in valid_pixels]
+
+    saturations = [max(p) - min(p) for p in valid_pixels]
     avg_sat = sum(saturations) / n
 
     # Erythema calculation: Red prominence over green & blue channels
-    erythema_vals = [(p[0] - (p[1] + p[2]) / 2) for p in pixels]
-    active_erythema_ratio = sum(1 for e in erythema_vals if e > 26) / n
-    severe_erythema_ratio = sum(1 for e in erythema_vals if e > 42) / n
+    erythema_vals = [(p[0] - (p[1] + p[2]) / 2) for p in valid_pixels]
+    active_erythema_ratio = sum(1 for e in erythema_vals if e > 22) / n
+    severe_erythema_ratio = sum(1 for e in erythema_vals if e > 40) / n
 
-    # Texture & edge variance (scales / plaque border roughness)
+    # Texture & edge variance (scales / detachment border roughness)
     grayscale = thumb.convert("L")
     edges = grayscale.filter(ImageFilter.FIND_EDGES)
     edge_stat = ImageStat.Stat(edges)
     edge_rms = edge_stat.rms[0] if edge_stat.rms else 0
 
-    # Grid for circular / annular spatial pattern search
-    grid = [[thumb.getpixel((x, y)) for x in range(80)] for y in range(80)]
-    ery_grid = [[grid[y][x][0] - (grid[y][x][1] + grid[y][x][2]) / 2 for x in range(80)] for y in range(80)]
+    # Denuded bright pink dermal bed (classic partial thickness burn/scald)
+    denuded_burn_pixels = sum(
+        1 for p in valid_pixels if p[0] > 185 and p[1] > 115 and p[2] > 105 and p[0] > p[1] + 18 and p[0] > p[2] + 18
+    ) / n
 
-    annular_hits = 0
-    for cy in range(12, 68, 4):
-        for cx in range(12, 68, 4):
-            c_val = ery_grid[cy][cx]
-            for rad in [8, 12, 16]:
-                ring = []
-                for deg in range(0, 360, 30):
-                    rx = int(cx + rad * math.cos(math.radians(deg)))
-                    ry = int(cy + rad * math.sin(math.radians(deg)))
-                    if 0 <= rx < 80 and 0 <= ry < 80:
-                        ring.append(ery_grid[ry][rx])
-                if ring:
-                    avg_ring = sum(ring) / len(ring)
-                    if avg_ring > c_val + 8 and avg_ring > 22:
-                        annular_hits += 1
-                        break
+    # Intact non-erythematous surrounding skin ratio (for focal lesions on limb/body)
+    intact_skin_ratio = sum(1 for e in erythema_vals if e < 15) / n
 
-    # Dark melanin / hyperpigmentation ratio (moles / lentigines)
-    dark_pigment_ratio = sum(
-        1 for p in pixels if p[0] < 80 and p[1] < 70 and p[2] < 65 and max(p) - min(p) < 40
+    # True dark melanin on legitimate skin (moles / lentigines)
+    dark_melanin_ratio = sum(
+        1 for p in valid_pixels if p[0] < 80 and p[1] < 68 and p[2] < 60 and max(p) - min(p) < 32
+    ) / n
+
+    # Pustular micro-lesions (acne / follicular exanthem)
+    pustular_ratio = sum(
+        1 for i, p in enumerate(valid_pixels) if p[0] > 170 and p[1] > 145 and p[2] < 130 and erythema_vals[i] > 15
     ) / n
 
     # Hypopigmented / stark white patches surrounded by skin (Vitiligo)
     hypopigmented_ratio = sum(
-        1 for p in pixels if p[0] > 190 and p[1] > 180 and p[2] > 175 and max(p) - min(p) < 25 and avg_sat > 20
+        1 for p in valid_pixels if p[0] > 190 and p[1] > 180 and p[2] > 175 and max(p) - min(p) < 25 and avg_sat > 20
     ) / n
 
     # Glistening / specular highlights on erythematous skin (blisters / vesicles)
     vesicle_specular_ratio = sum(
-        1 for i, p in enumerate(pixels) if (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) > 215 and erythema_vals[i] > 18
+        1 for i, p in enumerate(valid_pixels) if (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) > 215 and erythema_vals[i] > 18
     ) / n
 
     # Deep red / traumatic blood hue (lacerations / open wounds)
     deep_red_ratio = sum(
-        1 for p in pixels if p[0] > 120 and p[1] < 45 and p[2] < 45
+        1 for p in valid_pixels if p[0] > 120 and p[1] < 45 and p[2] < 45
     ) / n
 
     # Ocular / scleral pattern: pale white field with localized red vessels
     white_bg_ratio = sum(
-        1 for p in pixels if p[0] > 180 and p[1] > 180 and p[2] > 180
+        1 for p in valid_pixels if p[0] > 180 and p[1] > 180 and p[2] > 180
     ) / n
     sclera_red_ratio = sum(
-        1 for p in pixels if p[0] > 140 and p[1] < 95 and p[2] < 95
+        1 for p in valid_pixels if p[0] > 140 and p[1] < 95 and p[2] < 95
     ) / n
     is_ocular_visual = white_bg_ratio > 0.28 and sclera_red_ratio > 0.025
 
     # Yellow icteric index (jaundice / hyperbilirubinemia)
     yellow_icteric_ratio = sum(
-        1 for p in pixels if p[0] > 140 and p[1] > 130 and p[2] < 100 and (p[0] + p[1]) / 2 - p[2] > 45
+        1 for p in valid_pixels if p[0] > 140 and p[1] > 130 and p[2] < 100 and (p[0] + p[1]) / 2 - p[2] > 45
     ) / n
 
     # Ecchymotic / bruise / hematoma index (cyanotic / violaceous purple hues)
     ecchymotic_ratio = sum(
-        1 for p in pixels if p[0] > 55 and p[2] > 65 and p[1] < p[2] - 12 and max(p) - min(p) > 20
-    ) / n
-
-    # Pustular micro-lesions (acne / folliculitis)
-    pustular_ratio = sum(
-        1 for i, p in enumerate(pixels) if p[0] > 170 and p[1] > 150 and p[2] < 130 and erythema_vals[i] > 16
+        1 for p in valid_pixels if p[0] > 55 and p[2] > 65 and p[1] < p[2] - 12 and max(p) - min(p) > 20
     ) / n
 
     # High text / document density (prescription / lab report)
@@ -780,17 +837,19 @@ def analyze_image_heuristics(
 
     # User question symptom & disease cues
     has_acne_cue = any(k in q_lower for k in ["acne", "pimple", "breakout", "blackhead", "whitehead", "zit", "comedone", "blemish", "पिंपल", "मुंहासे"])
-    has_ring_cue = any(k in q_lower for k in ["ring", "circular", "round", "ringworm", "tinea", "दाद", "गोल चकत्ते"])
+    has_ring_cue = any(k in q_lower for k in ["ringworm", "circular", "round", "tinea", "दाद", "गोल चकत्ते"])
+    has_burn_cue = any(k in q_lower for k in ["burn", "burnt", "burnt mark", "scald", "hot water", "sunburn", "fire", "जलना", "जलने का निशान", "धूप से जलना"])
+    has_rash_cue = any(k in q_lower for k in ["rash", "rashes", "skin rash", "red rash", "allergic rash", "dermatitis", "चकत्ते", "लाल चकत्ते", "allergy"])
+    has_hyperpigmentation_cue = any(k in q_lower for k in ["hyperpigmentation", "melasma", "pigment", "dark spot", "dark patch", "chloasma", "झाइयां", "काले धब्बे"])
     has_itch_cue = any(k in q_lower for k in ["itch", "scratch", "pruritus", "खुजली"])
     has_wound_cue = any(k in q_lower for k in ["cut", "wound", "laceration", "bleed", "injury", "घाव", "चोट", "कट गया"])
-    has_burn_cue = any(k in q_lower for k in ["burn", "scald", "hot water", "sunburn", "fire", "जलना", "धूप से जलना"])
     has_bruise_cue = any(k in q_lower for k in ["bruise", "contusion", "hematoma", "purple", "blue mark", "नील", "खून जमा"])
-    has_mole_cue = any(k in q_lower for k in ["mole", "spot", "dark spot", "melanoma", "nevus", "freckle", "तिल", "मस्सा"])
+    has_mole_cue = any(k in q_lower for k in ["mole", "nevus", "freckle", "तिल", "मस्सा"])
     has_blister_cue = any(k in q_lower for k in ["blister", "fluid", "pus", "boil", "herpes", "shingles", "chickenpox", "छाला", "फुंसी", "चेचक"])
-    has_eczema_cue = any(k in q_lower for k in ["eczema", "dermatitis", "atopic", "dry skin", "xerosis", "एक्जिमा", "रूखा"])
+    has_eczema_cue = any(k in q_lower for k in ["eczema", "atopic", "dry skin", "xerosis", "एक्जिमा", "रूखा"])
     has_psoriasis_cue = any(k in q_lower for k in ["psoriasis", "plaque", "silvery", "scaling", "flake", "सोरायसिस", "सफेद पपड़ी"])
     has_vitiligo_cue = any(k in q_lower for k in ["vitiligo", "white patch", "leukoderma", "hypopigment", "सफेद दाग", "विटिलिगो", "श्वेत कुष्ठ"])
-    has_hive_cue = any(k in q_lower for k in ["hive", "urticaria", "welt", "wheal", "allergy", "पित्ती", "एलर्जी"])
+    has_hive_cue = any(k in q_lower for k in ["hive", "urticaria", "welt", "wheal", "पित्ती"])
     has_insect_cue = any(k in q_lower for k in ["bite", "sting", "insect", "mosquito", "tick", "wasp", "bee", "कीड़ा", "मच्छर काटना"])
     has_eye_cue = any(k in q_lower for k in ["eye", "pink eye", "conjunctiv", "stye", "sclera", "आंख", "नेत्र", "आंख आना"])
     has_oral_cue = any(k in q_lower for k in ["throat", "mouth", "tongue", "ulcer", "tonsil", "canker", "गला", "मुंह के छाले"])
@@ -805,21 +864,24 @@ def analyze_image_heuristics(
 
     # -------------------------------------------------------------------------
     # PRIORITY 1: USER DISEASE CONTEXT / SELECTED CONDITION
-    # If the user selected or typed a particular disease, return that exact condition!
     # -------------------------------------------------------------------------
 
-    if has_acne_cue:
-        return _resp_acne(is_hi)
+    if has_burn_cue:
+        return _resp_burn(is_hi)
     if has_ring_cue:
         return _resp_ringworm(is_hi)
+    if has_rash_cue:
+        return _resp_rash(is_hi)
+    if has_hyperpigmentation_cue:
+        return _resp_hyperpigmentation(is_hi)
+    if has_acne_cue:
+        return _resp_acne(is_hi)
     if has_vitiligo_cue:
         return _resp_vitiligo(is_hi)
     if has_psoriasis_cue:
         return _resp_psoriasis(is_hi)
     if has_eczema_cue:
         return _resp_eczema(is_hi)
-    if has_burn_cue:
-        return _resp_burn(is_hi)
     if has_wound_cue:
         return _resp_wound(is_hi)
     if has_bruise_cue:
@@ -853,6 +915,7 @@ def analyze_image_heuristics(
 
     # -------------------------------------------------------------------------
     # PRIORITY 2: COMPUTER VISION HEURISTICS (When no explicit disease is given)
+    # Strictly separates inflammatory (burn, ringworm, rash) from melanin lesions
     # -------------------------------------------------------------------------
     if is_document:
         return _resp_document(is_hi)
@@ -862,27 +925,48 @@ def analyze_image_heuristics(
         return _resp_eye(is_hi)
     if yellow_icteric_ratio > 0.05 and white_bg_ratio > 0.15:
         return _resp_jaundice(is_hi)
-    if dark_pigment_ratio > 0.04:
-        return _resp_mole(is_hi)
     if deep_red_ratio > 0.03:
         return _resp_wound(is_hi)
     if ecchymotic_ratio > 0.04:
         return _resp_bruise(is_hi)
-    if annular_hits >= 2:
-        return _resp_ringworm(is_hi)
-    if hypopigmented_ratio > 0.08:
-        return _resp_vitiligo(is_hi)
-    if vesicle_specular_ratio > 0.02:
-        return _resp_blister(is_hi)
-    if pustular_ratio > 0.025 and active_erythema_ratio > 0.15:
+
+    # A. Active Inflammatory / Erythematous Presentations
+    if pustular_ratio > 0.15:
+        # Extensive erythematous exanthem / pustular rash
+        return _resp_rash(is_hi)
+    if pustular_ratio > 0.05 and active_erythema_ratio > 0.35:
         return _resp_acne(is_hi)
-    if severe_erythema_ratio > 0.25 and edge_rms < 15.0:
+    if denuded_burn_pixels > 0.08 and intact_skin_ratio > 0.15 and edge_rms > 35.0:
+        # Classic partial thickness scald / thermal burn mark against intact skin
         return _resp_burn(is_hi)
+    if severe_erythema_ratio > 0.35 and edge_rms < 25.0:
+        # Confluent acute thermal burn / sunburn
+        return _resp_burn(is_hi)
+    if active_erythema_ratio > 0.70 and dark_melanin_ratio > 0.05:
+        # Annular tinea / ringworm with active elevated scaly borders
+        return _resp_ringworm(is_hi)
     if edge_rms > 26.0 and white_bg_ratio > 0.08 and active_erythema_ratio > 0.18:
         return _resp_psoriasis(is_hi)
-    if active_erythema_ratio > 0.20:
+    if vesicle_specular_ratio > 0.02:
+        return _resp_blister(is_hi)
+    if active_erythema_ratio > 0.35:
+        # Widespread acute cutaneous erythematous rash
+        return _resp_rash(is_hi)
+    if active_erythema_ratio > 0.18:
         return _resp_eczema(is_hi)
-    if active_erythema_ratio < 0.08 and edge_rms < 18.0:
+
+    # B. Non-Inflammatory / Pigmentary Presentations (Low Erythema)
+    if hypopigmented_ratio > 0.08:
+        return _resp_vitiligo(is_hi)
+    if dark_melanin_ratio > 0.05 and active_erythema_ratio < 0.22:
+        # Diffuse or patchy hyperpigmentation (Melasma / PIH)
+        return _resp_hyperpigmentation(is_hi)
+    if dark_melanin_ratio > 0.03 and active_erythema_ratio < 0.20:
+        # Focal circumscribed melanocytic nevus (Mole)
+        return _resp_mole(is_hi)
+
+    # C. Baseline Healthy / Clear Skin
+    if active_erythema_ratio < 0.10 and edge_rms < 20.0:
         return _resp_clear_skin(is_hi)
 
     # -------------------------------------------------------------------------
@@ -899,7 +983,7 @@ def analyze_image_heuristics(
                 "स्थानीय जलन या मौसमी प्रतिक्रिया"
             ],
             risk_level="MODERATE" if active_erythema_ratio > 0.15 else "LOW",
-            recommended_next_step=f"प्रभावित क्षेत्र को साफ और सूखा रखें। किसी भी कठोर साबुन या अनजानी क्रीम से बचें। सटीक निदान और लक्षित उपचार के लिए त्वचा विशेषज्ञ (Dermatologist) से परामर्श लें।",
+            recommended_next_step="प्रभावित क्षेत्र को साफ और सूखा रखें। किसी भी कठोर साबुन या अनजानी क्रीम से बचें। सटीक निदान और लक्षित उपचार के लिए त्वचा विशेषज्ञ (Dermatologist) से परामर्श लें।",
             needs_professional_help=True,
             disclaimer="अमृत (AMRIT) केवल स्वास्थ्य मार्गदर्शन प्रदान करता है।"
         )
@@ -911,7 +995,7 @@ def analyze_image_heuristics(
             "Localized dermatological variance or reactive inflammation"
         ],
         risk_level="MODERATE" if active_erythema_ratio > 0.15 else "LOW",
-        recommended_next_step=f"Maintain gentle hygiene and avoid irritating topical agents on the affected area. Schedule a consultation with a Dermatologist or specialist for a diagnostic evaluation.",
+        recommended_next_step="Maintain gentle hygiene and avoid irritating topical agents on the affected area. Schedule a consultation with a Dermatologist or specialist for a diagnostic evaluation.",
         needs_professional_help=True,
         disclaimer="AMRIT clinical visual assessment is informational guidance."
     )
@@ -960,6 +1044,13 @@ Return structured response according to VisionResponse schema:
 - recommended_next_step: Safe, condition-tailored next step for the user.
 - needs_professional_help: boolean true or false.
 - disclaimer: Clear medical disclaimer.
+
+CRITICAL CLINICAL RECOGNITION RULES:
+- Accurately differentiate between acute inflammatory conditions (burn marks, rashes, ringworm) and pigmentary conditions (hyperpigmentation/moles).
+- A burn mark features thermal scald injury, denuded glistening erythema, blistering, or peeling epidermal margins.
+- Ringworm features annular circular plaques with raised active erythematous scaly borders and central clearing.
+- An acute rash features diffuse or clustered erythematous macules/papules, reactive dermatitis, or cutaneous exanthem.
+- Hyperpigmentation features excess melanin deposition (brown/black) WITHOUT acute redness or dermal erythema. NEVER classify an acute rash, burn mark, or ringworm as hyperpigmentation.
 """
         image_part = types.Part.from_bytes(
             data=image_bytes,

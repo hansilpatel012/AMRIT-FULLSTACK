@@ -151,16 +151,29 @@ def get_clinical_knowledge_response(message: str, language: str = "en") -> dict:
     # --------------------------------------------------------------------------
     # GROUP 1: EMERGENCY RED FLAGS (HIGHEST PRIORITY - ALWAYS EVALUATE FIRST)
     # --------------------------------------------------------------------------
-    is_chest_cardiac = any(k in m for k in [
+    try:
+        from services.risk_engine import calculate_clinical_risk
+        clin_risk = calculate_clinical_risk(message)
+    except Exception:
+        clin_risk = None
+
+    is_cardiac_emergency = False
+    if clin_risk and (clin_risk.get("is_emergency") or clin_risk.get("cardiac_score", 0) >= 70 or clin_risk.get("risk_level") == "HIGH"):
+        is_cardiac_emergency = True
+
+    is_chest_cardiac = is_cardiac_emergency or any(k in m for k in [
         "chest pain", "heart attack", "cardiac", "angina", "crushing pain", "radiating pain",
-        "pressure in chest", "सीने में दर्द", "छाती में दर्द", "दिल का दौरा", "हार्ट अटैक"
+        "pressure in chest", "pain in my chest", "pain in chest", "pain on my left chest", "left chest",
+        "chest tightness", "chest pressure", "tightness in chest", "chest discomfort", "heaviness in chest",
+        "chest heaviness", "pai n on my left chest", "सीने में दर्द", "छाती में दर्द", "दिल का दौरा",
+        "हार्ट अटैक", "सीने में भारीपन", "सीने में जकड़न", "सीने में जलन"
     ])
-    is_stroke = any(k in m for k in ["stroke", "face droop", "slurred speech", "paralysis", "लकवा", "पक्षाघात"])
+    is_stroke = (clin_risk and clin_risk.get("neurological_score", 0) >= 70) or any(k in m for k in ["stroke", "face droop", "slurred speech", "paralysis", "लकवा", "पक्षाघात"])
     is_severe_breathing = any(k in m for k in [
         "cannot breathe", "can't breathe", "suffocating", "severe breathlessness", "gasping for air",
         "सांस नहीं आ रही", "दम घुट रहा", "सांस रुक"
     ])
-    is_unconscious_or_bleed = any(k in m for k in ["unconscious", "fainted", "heavy bleeding", "profuse bleeding", "बेहोश", "भारी रक्तस्राव"])
+    is_unconscious_or_bleed = (clin_risk and clin_risk.get("trauma_score", 0) >= 70) or any(k in m for k in ["unconscious", "fainted", "heavy bleeding", "profuse bleeding", "बेहोश", "भारी रक्तस्राव"])
 
     if is_chest_cardiac or is_stroke or is_severe_breathing or is_unconscious_or_bleed:
         if is_hi:
@@ -2038,6 +2051,7 @@ CRITICAL RULES:
 3. Explicitly state the recovery timeframe and which professional specialist of that disease to consult if not cured within that time period.
 4. If the message is a greeting or general thank you, respond warmly without diagnosing disease.
 5. Respond in {language} language.
+6. MANDATORY CLINICAL TRIAGE SAFETY: If the patient reports chest pain, chest discomfort, pain in the chest, left arm pain radiating, cold sweats with shortness of breath, heart attack, cardiac arrest, stroke, or severe acute trauma, you MUST set "risk_level": "high" and "emergency": true. NEVER classify cardiac ischemic presentations as moderate.
 """
             for model_name in FALLBACK_MODELS:
                 try:
@@ -2050,6 +2064,14 @@ CRITICAL RULES:
                     )
                     parsed = json.loads(response.text)
                     if isinstance(parsed, dict) and "summary" in parsed:
+                        try:
+                            from services.risk_engine import calculate_clinical_risk
+                            c_risk = calculate_clinical_risk(message)
+                            if c_risk and c_risk.get("is_emergency"):
+                                parsed["emergency"] = True
+                                parsed["risk_level"] = "high"
+                        except Exception:
+                            pass
                         return parsed
                 except Exception as model_err:
                     print(f"Gemini model {model_name} error in chat: {model_err}")

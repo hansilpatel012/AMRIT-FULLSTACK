@@ -32,14 +32,16 @@ import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const DISEASE_PRESETS = [
-  { id: "acne", labelEn: "Acne / Pimples", labelHi: "मुंहासे (Acne)", queryEn: "Acne Vulgaris and pimples on face", queryHi: "मुंहासे और चेहरे पर पिंपल्स" },
+  { id: "rash", labelEn: "Skin Rash / Allergy", labelHi: "चकत्ते / एलर्जी (Rash)", queryEn: "Acute cutaneous erythematous rash and allergic skin reaction", queryHi: "त्वचा पर लाल चकत्ते और एलर्जी (Rash)" },
+  { id: "burn", labelEn: "Burn Mark / Scald", labelHi: "जलने का निशान (Burn Mark)", queryEn: "Thermal burn mark or acute scald injury with peeling skin", queryHi: "जलने का निशान या गर्म वस्तु से त्वचा का जलना (Burn Mark)" },
   { id: "ringworm", labelEn: "Ringworm / Fungal", labelHi: "दाद (Ringworm)", queryEn: "Ringworm circular fungal rash (Tinea Corporis)", queryHi: "दाद और गोल फंगल चकत्ते (Tinea)" },
+  { id: "hyperpigmentation", labelEn: "Hyperpigmentation / Melasma", labelHi: "झाइयां / डार्क स्पॉट्स", queryEn: "Hyperpigmentation, melasma, and dark cutaneous patches", queryHi: "झाइयां और त्वचा पर गहरे धब्बे (Hyperpigmentation)" },
+  { id: "acne", labelEn: "Acne / Pimples", labelHi: "मुंहासे (Acne)", queryEn: "Acne Vulgaris and pimples on face", queryHi: "मुंहासे और चेहरे पर पिंपल्स" },
   { id: "eczema", labelEn: "Eczema / Dermatitis", labelHi: "एक्जिमा (Eczema)", queryEn: "Atopic Dermatitis and itchy dry eczema flare", queryHi: "एक्जिमा और त्वचा में रूखी खुजली" },
   { id: "psoriasis", labelEn: "Psoriasis", labelHi: "सोरायसिस (Psoriasis)", queryEn: "Plaque Psoriasis with silvery-white scaling", queryHi: "सोरायसिस और चांदी जैसी सफेद पपड़ी" },
   { id: "vitiligo", labelEn: "Vitiligo / White Patches", labelHi: "सफेद दाग (Vitiligo)", queryEn: "Vitiligo depigmented white skin patches", queryHi: "सफेद दाग विटिलिगो (Leukoderma)" },
   { id: "wound", labelEn: "Cut / Open Wound", labelHi: "घाव / कट (Wound)", queryEn: "Cut and superficial open bleeding wound laceration", queryHi: "खुला घाव और त्वचा पर कट (Laceration)" },
   { id: "bruise", labelEn: "Bruise / Hematoma", labelHi: "नील / चोट (Bruise)", queryEn: "Subcutaneous bruise and purple hematoma contusion", queryHi: "चोट का निशान और त्वचा पर नील (Hematoma)" },
-  { id: "burn", labelEn: "Thermal Burn / Sunburn", labelHi: "जलना (Burn)", queryEn: "First-degree thermal burn or acute severe sunburn", queryHi: "धूप या गर्म वस्तु से त्वचा का जलना (Burn)" },
   { id: "jaundice", labelEn: "Jaundice / Yellow Eyes", labelHi: "पीलिया (Jaundice)", queryEn: "Jaundice and scleral icterus with yellowing eyes", queryHi: "पीलिया और आंखों में पीलापन (Jaundice)" },
   { id: "pinkeye", labelEn: "Pink Eye / Conjunctivitis", labelHi: "आंख आना (Pink Eye)", queryEn: "Acute conjunctivitis and red inflamed eye", queryHi: "आंख आना और लाल कंजंक्टिवाइटिस" },
   { id: "blisters", labelEn: "Blisters / Shingles", labelHi: "छाले / चेचक (Blisters)", queryEn: "Fluid-filled blisters and shingles / herpes vesicles", queryHi: "पानी भरे छाले और हर्पीस जोस्टर (Shingles)" },

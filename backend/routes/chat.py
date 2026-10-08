@@ -174,6 +174,7 @@ from auth.dependencies import get_current_user
 from services.nlp_service import analyze_intent
 from services.member1_client import ask_member1
 from services.ai_service import generate_ai_response
+from services.risk_engine import calculate_clinical_risk
 
 
 router = APIRouter(
@@ -200,30 +201,43 @@ def chat(
         )
 
     # ------------------------------------------------
-    # 2. Run Member 2 NLP
+    # 2. Run Clinical Risk Engine & Member 2 NLP
     # ------------------------------------------------
+
+    try:
+        clinical_risk = calculate_clinical_risk(request.message)
+    except Exception:
+        clinical_risk = {
+            "risk_score": 0,
+            "risk_level": "LOW",
+            "is_emergency": False,
+            "cardiac_score": 0,
+            "clinical_rationale": ""
+        }
 
     try:
         intent_result = analyze_intent(
             request.message
         )
-
     except Exception as e:
         raise HTTPException(
             status_code=500,
             detail=f"NLP processing failed: {str(e)}"
         )
 
+    # If clinical risk engine identifies emergency / high risk (e.g. cardiac ischemia / heart attack)
+    if clinical_risk.get("is_emergency") or clinical_risk.get("risk_level") == "HIGH":
+        intent_result["is_emergency"] = True
+        intent_result["category"] = "EMERGENCY_RED_FLAG"
+
     # ------------------------------------------------
-    # 3. Determine initial risk level
+    # 3. Determine initial risk level with compounding calculation
     # ------------------------------------------------
 
-    if intent_result["is_emergency"]:
+    if clinical_risk.get("is_emergency") or intent_result["is_emergency"] or clinical_risk.get("risk_level") == "HIGH":
         risk_level = "HIGH"
-
-    elif intent_result["category"] == "SYMPTOM_QUERY":
+    elif clinical_risk.get("risk_level") == "MODERATE" or intent_result["category"] == "SYMPTOM_QUERY":
         risk_level = "MODERATE"
-
     else:
         risk_level = "LOW"
 
@@ -293,7 +307,14 @@ def chat(
         if ans_risk in ["LOW", "MODERATE", "HIGH"]:
             risk_level = ans_risk
 
-    if intent_result["is_emergency"] or member1_emergency or (isinstance(answer, dict) and answer.get("emergency")):
+    # Clinical risk engine override: Cardiac/emergency signs MUST remain HIGH
+    if clinical_risk.get("is_emergency") or clinical_risk.get("risk_level") == "HIGH":
+        risk_level = "HIGH"
+        safety_level = "critical"
+        if isinstance(answer, dict):
+            answer["emergency"] = True
+            answer["risk_level"] = "high"
+    elif intent_result["is_emergency"] or member1_emergency or (isinstance(answer, dict) and answer.get("emergency")):
         risk_level = "HIGH"
     elif safety_level == "critical":
         risk_level = "HIGH"
@@ -317,6 +338,7 @@ def chat(
         emergency=(
             intent_result["is_emergency"]
             or member1_emergency
+            or clinical_risk.get("is_emergency", False)
         )
     )
 
@@ -348,10 +370,14 @@ def chat(
         "is_emergency": (
             intent_result["is_emergency"]
             or member1_emergency
+            or clinical_risk.get("is_emergency", False)
         ),
 
-        # Risk
+        # Risk Analysis & Score Metrics
         "risk_level": risk_level,
+        "risk_score": clinical_risk.get("risk_score", 0),
+        "cardiac_score": clinical_risk.get("cardiac_score", 0),
+        "clinical_risk": clinical_risk,
 
         # Member 1
         "safety_level": safety_level,
