@@ -38,3 +38,16 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class UserUpdate(BaseModel):
+
+    name: Optional[str] = None
+
+    age: Optional[int] = None
+
+    gender: Optional[str] = None
+
+    language: Optional[str] = None
+
+    location: Optional[str] = None

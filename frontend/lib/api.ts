@@ -298,6 +298,19 @@ export function getCurrentUser() {
   return apiRequest<CurrentUser>(ENDPOINTS.me)
 }
 
+export function updateCurrentUser(input: {
+  name?: string
+  age?: number | null
+  gender?: string | null
+  language?: string | null
+  location?: string | null
+}) {
+  return apiRequest<CurrentUser>(ENDPOINTS.me, {
+    method: "PUT",
+    body: input,
+  })
+}
+
 export async function getHealthRecords(): Promise<HealthRecord[]> {
   const data = await apiRequest<unknown>(ENDPOINTS.healthRecords)
   let list = toArray<HealthRecordRaw>(data)
