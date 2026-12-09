@@ -228,9 +228,40 @@ pnpm build
 
 ## 🚢 Deployment Guidelines
 
-- **Frontend**: Deployable to [Vercel](https://vercel.com) or any Node.js hosting platform. Set the environment variable `NEXT_PUBLIC_API_BASE_URL` to your production backend URL.
-- **Backend**: Containerizable with Docker or deployable to Google Cloud Run, Render, or AWS ECS with Uvicorn / Gunicorn.
-- **Database**: SQLite is used for zero-configuration local development. For production horizontal scaling, change `DATABASE_URL` in `database/connection.py` to PostgreSQL.
+### Frontend (Vercel)
+- **Root Directory:** `frontend`
+- **Framework Preset:** Next.js
+- **Install Command:** `pnpm install`
+- **Build Command:** `pnpm build`
+- **Output Directory:** `.next`
+- **Node.js Version:** `20.x`
+- **Environment Variables:**
+  - `NEXT_PUBLIC_API_BASE_URL` *(Mandatory)*: Your Render backend URL (e.g. `https://amrit-backend.onrender.com`)
+  - `NEXT_PUBLIC_DEMO_MODE` *(Optional)*: `false`
+
+### Backend & Database (Render + Render PostgreSQL)
+- **Root Directory:** `backend`
+- **Runtime:** Python `3.12`
+- **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
+- **Pre-Deploy / Migration Command:** `alembic upgrade head`
+- **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path:** `/health`
+- **Environment Variables:**
+  - `DATABASE_URL` *(Mandatory)*: Internal PostgreSQL URL from Render PostgreSQL
+  - `SECRET_KEY` *(Mandatory)*: Strong random string (>= 32 characters)
+  - `CORS_ORIGINS` *(Mandatory)*: Production Vercel URL (comma-separated if multiple)
+  - `CORS_ORIGIN_REGEX` *(Optional)*: Explicitly restricted regex for Vercel preview URLs
+  - `ALGORITHM` *(Optional)*: `HS256`
+  - `ACCESS_TOKEN_EXPIRE_MINUTES` *(Optional)*: `1440`
+  - `GEMINI_API_KEY` *(Optional)*: Google Gemini API key (falls back to local clinical engines if unset)
+  - `GEMINI_VISION_MODEL` *(Optional)*: `gemini-2.5-flash`
+  - `MEMBER1_API_URL` *(Optional)*: Leave unset unless the separate RAG/NLP microservice is deployed
+
+### Database Migrations (Alembic)
+- Local SQLite development uses `sqlite:///./amrit.db` when `DATABASE_URL` is unset.
+- Production PostgreSQL uses Alembic (`backend/alembic/`) instead of `Base.metadata.create_all()`.
+- Run `alembic upgrade head` from `backend/` to initialize or upgrade the PostgreSQL schema.
+- **Note on Vision Uploads:** Render's local filesystem is ephemeral, so files saved under `uploads/images` do not persist across restarts/redeploys (structured analysis records persist in PostgreSQL).
 
 ---
 

@@ -114,6 +114,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (token) finalHeaders.set("Authorization", `Bearer ${token}`)
   }
 
+  if (!API_BASE_URL) {
+    throw new ApiError("AMRIT backend URL is not configured.", 0)
+  }
+
   let response: Response
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -193,11 +197,29 @@ export function isEmergencyResponse(res: Pick<ChatResponse, "is_emergency" | "em
 
 export function parseAnswer(answer: unknown): { structured: ChatAnswer | null; text: string | null } {
   if (!answer) return { structured: null, text: null }
-  if (typeof answer === "object") return { structured: answer as ChatAnswer, text: null }
+  if (typeof answer === "object") {
+    const obj = answer as Record<string, unknown>
+    if (obj.answer !== undefined && !obj.summary) {
+      if (typeof obj.answer === "string") return { structured: null, text: obj.answer }
+      if (obj.answer && typeof obj.answer === "object") {
+        return { structured: obj.answer as ChatAnswer, text: null }
+      }
+    }
+    return { structured: obj as ChatAnswer, text: null }
+  }
   if (typeof answer === "string") {
     try {
       const parsed = JSON.parse(answer)
-      if (parsed && typeof parsed === "object") return { structured: parsed as ChatAnswer, text: null }
+      if (parsed && typeof parsed === "object") {
+        const obj = parsed as Record<string, unknown>
+        if (obj.answer !== undefined && !obj.summary) {
+          if (typeof obj.answer === "string") return { structured: null, text: obj.answer }
+          if (obj.answer && typeof obj.answer === "object") {
+            return { structured: obj.answer as ChatAnswer, text: null }
+          }
+        }
+        return { structured: obj as ChatAnswer, text: null }
+      }
     } catch {
       /* plain text answer */
     }
@@ -251,9 +273,14 @@ function normalizeVision(raw: Record<string, unknown>): VisionResult {
     }
     return null
   }
-  const help = source.professional_help ?? source.seek_professional_help ?? raw.professional_help
+  const help =
+    source.needs_professional_help ??
+    source.professional_help ??
+    source.seek_professional_help ??
+    raw.needs_professional_help ??
+    raw.professional_help
   return {
-    id: raw.id as number | string | undefined,
+    id: (raw.id ?? raw.analysis_id) as number | string | undefined,
     observation: pick("observation", "observations", "summary", "description"),
     possibleConcerns: toList(source.possible_concerns ?? source.concerns ?? raw.possible_concerns),
     riskLevel: normalizeRisk(source.risk_level ?? raw.risk_level ?? source.severity),

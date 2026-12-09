@@ -1,5 +1,6 @@
 import os
 import json
+import logging
 import re
 from typing import Dict, Any, List
 from dotenv import load_dotenv
@@ -8,14 +9,16 @@ from google.genai import types
 
 load_dotenv()
 
+logger = logging.getLogger(__name__)
+
 API_KEY = os.getenv("GEMINI_API_KEY")
 
-FALLBACK_MODELS = [
+FALLBACK_MODELS = list(dict.fromkeys([
     os.getenv("GEMINI_VISION_MODEL", "gemini-2.5-flash"),
     "gemini-2.5-flash",
     "gemini-2.0-flash",
-    "gemini-1.5-flash"
-]
+    "gemini-1.5-flash",
+]))
 
 
 def get_gemini_client():
@@ -25,7 +28,7 @@ def get_gemini_client():
     try:
         return genai.Client(api_key=api_key.strip())
     except Exception as e:
-        print(f"Warning: Failed to initialize Gemini client for AI chat: {e}")
+        logger.warning("Failed to initialize Gemini client for AI chat: %s", type(e).__name__)
         return None
 
 
@@ -2062,6 +2065,8 @@ CRITICAL RULES:
                             response_mime_type="application/json"
                         )
                     )
+                    if not response.text:
+                        continue
                     parsed = json.loads(response.text)
                     if isinstance(parsed, dict) and "summary" in parsed:
                         try:
@@ -2074,9 +2079,9 @@ CRITICAL RULES:
                             pass
                         return parsed
                 except Exception as model_err:
-                    print(f"Gemini model {model_name} error in chat: {model_err}")
+                    logger.warning("Gemini model %s error in chat: %s", model_name, type(model_err).__name__)
         except Exception as genai_err:
-            print(f"Gemini chat inference error: {genai_err}")
+            logger.warning("Gemini chat inference error: %s", type(genai_err).__name__)
 
     # Seamless high-accuracy fallback to AMRIT's local clinical engine
     return get_clinical_knowledge_response(message=message, language=language)

@@ -1,6 +1,7 @@
 import os
 import uuid
 import json
+import logging
 
 from fastapi import (
     APIRouter,
@@ -33,6 +34,9 @@ router = APIRouter(
 # ==========================================================
 # IMAGE UPLOAD DIRECTORY
 # ==========================================================
+# NOTE (Production / Render): Render web services use an ephemeral local
+# filesystem; files written to UPLOAD_DIR do not persist across deploys or
+# restarts. Structured analysis results are persisted in PostgreSQL.
 
 UPLOAD_DIR = "uploads/images"
 
@@ -47,10 +51,12 @@ os.makedirs(
 # ==========================================================
 
 ALLOWED_TYPES = {
-    "image/jpeg",
-    "image/png",
-    "image/webp"
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
 }
+
+logger = logging.getLogger(__name__)
 
 
 # ==========================================================
@@ -128,16 +134,10 @@ async def analyze_uploaded_image(
 
 
     # ======================================================
-    # 5. GENERATE UNIQUE FILE NAME
+    # 5. GENERATE SAFE UNIQUE FILE NAME
     # ======================================================
 
-    original_name = image.filename or "image.jpg"
-
-    extension = (
-        original_name
-        .rsplit(".", 1)[-1]
-        .lower()
-    )
+    extension = ALLOWED_TYPES[upload.content_type]
 
     unique_filename = (
         f"{uuid.uuid4()}.{extension}"
@@ -176,11 +176,13 @@ async def analyze_uploaded_image(
             language=language
         )
 
-    except Exception as e:
+    except Exception:
 
         # --------------------------------------------------
         # If AI analysis fails, remove uploaded image
         # --------------------------------------------------
+
+        logger.exception("Vision analysis failed in /api/v1/vision/analyze")
 
         if os.path.exists(file_path):
 
@@ -189,7 +191,7 @@ async def analyze_uploaded_image(
 
         raise HTTPException(
             status_code=500,
-            detail=f"Vision analysis failed: {str(e)}"
+            detail="Vision analysis failed."
         )
 
 
@@ -243,11 +245,13 @@ async def analyze_uploaded_image(
         db.refresh(analysis_record)
 
 
-    except Exception as e:
+    except Exception:
 
         # --------------------------------------------------
         # Undo database transaction if something fails
         # --------------------------------------------------
+
+        logger.exception("Failed to save image analysis record")
 
         db.rollback()
 
@@ -261,7 +265,7 @@ async def analyze_uploaded_image(
 
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to save image analysis: {str(e)}"
+            detail="Failed to save image analysis."
         )
 
 

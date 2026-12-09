@@ -161,6 +161,9 @@ def get_chat_history(
 
     return history '''
 
+import json
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -175,6 +178,8 @@ from services.nlp_service import analyze_intent
 from services.member1_client import ask_member1
 from services.ai_service import generate_ai_response
 from services.risk_engine import calculate_clinical_risk
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(
@@ -219,10 +224,11 @@ def chat(
         intent_result = analyze_intent(
             request.message
         )
-    except Exception as e:
+    except Exception:
+        logger.exception("NLP processing failed in /api/v1/chat/")
         raise HTTPException(
             status_code=500,
-            detail=f"NLP processing failed: {str(e)}"
+            detail="NLP processing failed."
         )
 
     # If clinical risk engine identifies emergency / high risk (e.g. cardiac ischemia / heart attack)
@@ -329,7 +335,7 @@ def chat(
 
         message=request.message,
 
-        response=str(ai_result),
+        response=json.dumps(ai_result, ensure_ascii=False),
 
         language=request.language,
 

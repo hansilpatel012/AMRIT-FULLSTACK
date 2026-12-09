@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
@@ -61,9 +62,15 @@ def register_user(
 
     db.add(new_user)
 
-    db.commit()
-
-    db.refresh(new_user)
+    try:
+        db.commit()
+        db.refresh(new_user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Email already registered",
+        )
 
     return new_user
 

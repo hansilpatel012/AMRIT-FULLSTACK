@@ -23,7 +23,8 @@ def get_current_user(
         payload = jwt.decode(
             token,
             SECRET_KEY,
-            algorithms=[ALGORITHM]
+            algorithms=[ALGORITHM],
+            options={"require": ["exp", "sub"]},
         )
 
         user_id = payload.get("sub")
@@ -31,7 +32,11 @@ def get_current_user(
         if user_id is None:
             raise credentials_exception
 
-        return int(user_id)
+        parsed_id = int(user_id)
+        if parsed_id <= 0:
+            raise credentials_exception
+
+        return parsed_id
 
     except (jwt.InvalidTokenError, ValueError):
         raise credentials_exception
